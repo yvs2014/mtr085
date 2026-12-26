@@ -940,12 +940,8 @@ static int set_target(const struct addrinfo *res) {
 #endif
     find_ai_af(res);
   if (ai) {
-    t_ipaddr *host =
-#ifdef ENABLE_IPV6
-      (af == AF_INET6) ? (t_ipaddr*)&SADDR6(ai->ai_addr) :
-#endif
-      ((af == AF_INET) ? (t_ipaddr*)&SADDR4(ai->ai_addr) : NULL);
-    if (af && host && net_set_afhost(host)) {
+    const struct sockaddr *sa = ai->ai_addr;
+    if (af && sa && net_set_afhost(sa)) {
       if (iface_addr && !net_set_ifaddr(iface_addr))
         WARNXT("%s: %s", USEADDR_ERR, iface_addr);
       else
@@ -1010,24 +1006,24 @@ static bool drop_caps(void) {
 
 typedef struct {
   const char *target, *error;
-  struct addrinfo *res, hints;
+  struct addrinfo *ai, hints;
   int rc;
 } t_res_rc;
 
 static void getaddrinfo_e(t_res_rc *rr, const char *name) {
   if (!rr || !name) return;
-  rr->rc = getaddrinfo(name, NULL, &rr->hints, &rr->res);
+  rr->rc = getaddrinfo(name, NULL, &rr->hints, &rr->ai);
   if (rr->rc) rr->error =
     (rr->rc == EAI_SYSTEM) ? rstrerror(errno) : gai_strerror(rr->rc);
 #if defined(ENABLE_IPV6) && defined(IN6_IS_ADDR_V4MAPPED)
-  else if (!af_specified && rr->res && (rr->res->ai_family == AF_INET6)) {
-    struct sockaddr_in6 *sa6 = (struct sockaddr_in6 *)rr->res->ai_addr;
+  else if (!af_specified && rr->ai && (rr->ai->ai_family == AF_INET6)) {
+    struct sockaddr_in6 *sa6 = (struct sockaddr_in6 *)rr->ai->ai_addr;
     if (sa6 && IN6_IS_ADDR_V4MAPPED(&sa6->sin6_addr)) { // unmap and set ipv4 address
       struct sockaddr_in sa4 = { .sin_family = AF_INET,
         .sin_addr.s_addr = ((uint32_t*)&sa6->sin6_addr)[3] };
       memcpy(sa6, &sa4, sizeof(sa4));
-      rr->res->ai_addrlen = sizeof(sa4);
-      rr->res->ai_family = AF_INET;
+      rr->ai->ai_addrlen = sizeof(sa4);
+      rr->ai->ai_family = AF_INET;
     }
   }
 #endif
@@ -1214,8 +1210,8 @@ static int resolv_n_ping(bool next, bool fin) {
   if (rr.rc && ((proto == IPPROTO_TCP) || (proto == IPPROTO_UDP)))
     resolv_with_port(&rr);
 #endif
-  if (rr.res && !rr.rc)
-    rr.rc = main_loop(rr.res, next, fin);
+  if (rr.ai && !rr.rc)
+    rr.rc = main_loop(rr.ai, next, fin);
   else
     WARNXT("%s %s: %s", RESFAIL_ERR, dsthost, rr.error ? rr.error : UNKNOWN_ERR);
   return rr.rc;

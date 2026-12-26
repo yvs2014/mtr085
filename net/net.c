@@ -678,20 +678,23 @@ bool net_peername_ok(void) {
   return okay;
 }
 
-bool net_set_afhost(const t_ipaddr *ipaddr) { // NONNULL(1)
+bool net_set_afhost(const struct sockaddr *sa) { // NONNULL(1)
   rsa.ss_family = af;
   switch (af) {
     case AF_INET:
       set_sock4();
-      addr_copy(&SADDR4(&rsa), ipaddr);
+      addr_copy(&SADDR4(&rsa), &SADDR4(sa));
       remote_ipaddr = (t_ipaddr*)&SADDR4(&rsa);
     break;
 #ifdef ENABLE_IPV6
-    case AF_INET6:
+    case AF_INET6: {
       set_sock6();
-      addr_copy(&SADDR6(&rsa), ipaddr);
+      addr_copy(&SADDR6(&rsa), &SADDR6(sa));
+      uint32_t scope_id = SCOPE6(sa);
+      if (scope_id)
+        SCOPE6(&rsa) = scope_id;
       remote_ipaddr = (t_ipaddr*)&SADDR6(&rsa);
-    break;
+    } break;
 #endif
     default:
       return false;

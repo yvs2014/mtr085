@@ -167,5 +167,6 @@ void warnerr_tgt(int rc, const char *prefix) NONNULL(2);
 #define SPORT4(sa) (((struct sockaddr_in  *)(sa))->sin_port )
 #define SADDR6(sa) (((struct sockaddr_in6 *)(sa))->sin6_addr)
 #define SPORT6(sa) (((struct sockaddr_in6 *)(sa))->sin6_port)
+#define SCOPE6(sa) (((struct sockaddr_in6 *)(sa))->sin6_scope_id)
 
 #endif

@@ -708,7 +708,6 @@ static inline void redraw_areas(void) {
     redrawn.top = true;
   }
   redraw_mainarea(area[NDX_LABEL].win, area[NDX_WORK].win);
-  redraw_top(area[NDX_TOP].win);
   if (!redrawn.warn_msg) {
     redraw_warns(area[NDX_WARN].win);
     redrawn.warn_msg = true;

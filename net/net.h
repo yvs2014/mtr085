@@ -43,7 +43,7 @@
 void net_settings(enum IPV6_ENDIS ip6);
 void net_assert(void);
 void net_set_proto(int type);
-bool net_set_afhost(const t_ipaddr *ipaddr) NONNULL(1);
+bool net_set_afhost(const struct sockaddr *sa) NONNULL(1);
 bool net_peername_ok(void);
 bool net_set_ifaddr(const char *ifaddr) NONNULL(1);
 #ifdef ENABLE_QOS
