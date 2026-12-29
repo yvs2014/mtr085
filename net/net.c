@@ -125,6 +125,7 @@ static int stopper  = MAXHOST;
 
 static size_t minfailsz; // set in net_set_proto()
 static size_t hdr_minsz;
+static size_t iphsz_in_reply;
 
 //
 
@@ -366,7 +367,7 @@ void* decodempls(const uint8_t *data, int size) { // NONNULL(1)
   ieo->len = ntohs(ieo->len);
   if ((ieo->len < (IEO_SZ + LAB_SZ)) || (ieo->class != ICMP_EXT_CLASS_MPLS) || (ieo->type != ICMP_EXT_TYPE_MPLS)) {
     LOGMSG("got len=%u class=%u type=%u, expected len>=%zd class=%u type=%u",
-      ieo->len, ieo->class, ieo->type, ieomin, ICMP_EXT_CLASS_MPLS, ICMP_EXT_TYPE_MPLS);
+      ieo->len, ieo->class, ieo->type, IEO_SZ + LAB_SZ, ICMP_EXT_CLASS_MPLS, ICMP_EXT_TYPE_MPLS);
     return NULL;
   }
   uint8_t n = (ieo->len - IEO_SZ) / LAB_SZ;
@@ -425,7 +426,7 @@ void net_icmp_parse(struct timespec *recv_at) { // NONNULL(1)
   if (size < (ssize_t)hdr_minsz)
     LOGRET("incorrect packet size %zd [af=%d proto=%d minsize=%zd]", size, af, proto, hdr_minsz);
   //
-  _icmphdr *icmp = (_icmphdr*)(packet + IPHSZ_IN_REPLY);
+  _icmphdr *icmp = (_icmphdr*)(packet + iphsz_in_reply);
   uint8_t *data = ((uint8_t*)icmp) + netkit.ipicmphsz;
   //
 #ifdef WITH_MPLS
@@ -436,7 +437,7 @@ void net_icmp_parse(struct timespec *recv_at) { // NONNULL(1)
     case IPPROTO_ICMP: {
       if (icmp->type == netkit.pong) {
 #ifdef USE_RAW
-        seq = get_valid_seq(icmp);
+        seq = icmph_seq(icmp);
         if (seq < 0)
           return;
 #else
@@ -448,7 +449,7 @@ void net_icmp_parse(struct timespec *recv_at) { // NONNULL(1)
         if (size < (ssize_t)minfailsz)
           LOGRET("incorrect packet size %zd [af=%d proto=%d expect>=%zd]", size, af, proto, minfailsz);
 #ifdef USE_RAW
-        seq = get_valid_seq((_icmphdr *)data);
+        seq = icmph_seq((_icmphdr *)data);
         if (seq < 0)
           return;
 #else
@@ -862,7 +863,15 @@ static void set_protosock(int type) {
 void net_set_proto(int type) {
   LOGMSG("proto type: %d", type);
   set_protosock(type);
-  hdr_minsz = IPHSZ_IN_REPLY;
+  hdr_minsz = iphsz_in_reply =
+#ifdef USE_RAW
+#ifdef ENABLE_IPV6
+    af == AF_INET6 ? 0 :
+#endif
+    sizeof(_iphdr);
+#else
+    0;
+#endif
   netping = NULL;
   switch (type) {
     case IPPROTO_ICMP: hdr_minsz += sizeof(_icmphdr); netping = ping_icmp; break;
@@ -872,7 +881,7 @@ void net_set_proto(int type) {
 #endif
     default: warnxtty("%d: %s", type, strerror(EPROTONOSUPPORT));
   }
-  minfailsz = hdr_minsz + IPHSZ_IN_REPLY + sizeof(_icmphdr);
+  minfailsz = hdr_minsz + netkit.ipicmphsz;
 #ifndef USE_RAW
   ee_settings(af == AF_INET ? IPV6_DISABLED : IPV6_ENABLED, proto, MAXSEQ);
 #endif

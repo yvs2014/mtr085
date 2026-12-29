@@ -267,7 +267,7 @@ void set_sock6(void) {
 }
 #endif
 
-int get_valid_seq(const _icmphdr *icmp) { // NONNULL(1)
+int icmph_seq(const _icmphdr *icmp) { // NONNULL(1)
   uint16_t id  = ntohs(icmp->id);
   int seq = (id == pid16) ? ntohs(icmp->seq) : -1;
 #ifdef LOGMOD

@@ -622,22 +622,22 @@ static void init_kititems(kitmenu_s *kit, uint mlen, menuitem_s mi[mlen], optnam
   }
 }
 
-static void submenu_attr(attr_s *attr, int nth, kitmenu_s *main) NONNULL(1, 3);
-static void submenu_attr(attr_s *attr, int nth, kitmenu_s *main) {
+static void submenu_attr(attr_s *attr, int nth, kitmenu_s *mainmenu) NONNULL(1, 3);
+static void submenu_attr(attr_s *attr, int nth, kitmenu_s *mainmenu) {
   attr->y0 += nth;
-  attr->x0 += main->maxnamelen;
-  attr->x0 += main->spacing - 1;
-  attr->x0 += main->desc_width;
-  attr->x0 += (main->frame + main->pad) * 2;
+  attr->x0 += mainmenu->maxnamelen;
+  attr->x0 += mainmenu->spacing - 1;
+  attr->x0 += mainmenu->desc_width;
+  attr->x0 += (mainmenu->frame + mainmenu->pad) * 2;
 }
 
 static void init_menus_attr(void) {
   LOGMSG("common: bg=%d x0=%d y0=%d", common_attr.bg, common_attr.x0, common_attr.bg);
-  kitmenu_s *kit = kitmenu, *main = &kitmenu[KITMENU_MAIN];
+  kitmenu_s *kit = kitmenu, *mainmenu = &kitmenu[KITMENU_MAIN];
   for (uint i = 0; i < ARRAY_LEN(kitmenu); i++, kit++) if (kit) {
     kit->attr = common_attr;
     if (kit->type == KIT_SUBMENU)
-      submenu_attr(&kit->attr, kit->nth, main);
+      submenu_attr(&kit->attr, kit->nth, mainmenu);
   }
 }
 

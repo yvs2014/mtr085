@@ -21,7 +21,7 @@
 #define MAX_ADDRSTRLEN INET6_ADDRSTRLEN
 
 #ifndef GITREV
-#define GITREV "348"
+#define GITREV "349"
 #endif
 
 #ifndef HAVE_UINT
